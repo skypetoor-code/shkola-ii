@@ -1,9 +1,7 @@
-// Хранит школу в планшете, чтобы она открывалась и без интернета. Чужие кеши (другие игры на этом адресе) не трогает.
-const V = 'shkola-88997d63', FILES = ["sql-6918fd54.wasm","app-8e718682.js","fonts/KaTeX_AMS-Regular.woff2","fonts/KaTeX_Caligraphic-Bold.woff2","fonts/KaTeX_Caligraphic-Regular.woff2","fonts/KaTeX_Fraktur-Bold.woff2","fonts/KaTeX_Fraktur-Regular.woff2","fonts/KaTeX_Main-Bold.woff2","fonts/KaTeX_Main-BoldItalic.woff2","fonts/KaTeX_Main-Italic.woff2","fonts/KaTeX_Main-Regular.woff2","fonts/KaTeX_Math-BoldItalic.woff2","fonts/KaTeX_Math-Italic.woff2","fonts/KaTeX_SansSerif-Bold.woff2","fonts/KaTeX_SansSerif-Italic.woff2","fonts/KaTeX_SansSerif-Regular.woff2","fonts/KaTeX_Script-Regular.woff2","fonts/KaTeX_Size1-Regular.woff2","fonts/KaTeX_Size2-Regular.woff2","fonts/KaTeX_Size3-Regular.woff2","fonts/KaTeX_Size4-Regular.woff2","fonts/KaTeX_Typewriter-Regular.woff2","style-ff2f8eee.css","icon-180.png","icon-192.png","icon-512.png","manifest.webmanifest","index.html"], BASE = new URL('./', self.registration.scope).pathname;
-self.addEventListener('install', e => e.waitUntil((async () => { const c = await caches.open(V); await Promise.all(FILES.map(async f => { const r = await fetch(f, { cache: 'reload' }); if (!r.ok) throw new Error(f); await c.put(f, r); })); await self.skipWaiting(); })()));
-self.addEventListener('activate', e => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('shkola-') && k !== V) await caches.delete(k); await self.clients.claim(); })()));
-self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(BASE)) return;
-  const f = e.request.mode === 'navigate' ? 'index.html' : u.pathname.slice(BASE.length); if (!FILES.includes(f)) return;
-  e.respondWith((async () => await (await caches.open(V)).match(f) || fetch(e.request))());
-});
+// Школа переехала: убираем её старую копию из памяти устройства и открываем страницу заново. Чужие кеши на этом адресе не трогаем.
+self.addEventListener('install', e => e.waitUntil(self.skipWaiting()));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k.startsWith('shkola-')) await caches.delete(k);
+  await self.clients.claim(); const open = await self.clients.matchAll({ type: 'window' }); await self.registration.unregister();
+  for (const c of open) if (c.url.startsWith(self.registration.scope)) await c.navigate(c.url).catch(() => {});
+})()));
